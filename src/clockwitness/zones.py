@@ -129,7 +129,8 @@ class Copy:
 
     @property
     def older_than(self) -> str:
-        return max((zone.fixed_in for zone in self.stale), default="")
+        """The first release that this copy cannot be, because it lacks a change of it."""
+        return min((zone.fixed_in for zone in self.stale), default="")
 
 
 def _stale(zone: str, moment: float, seen: Callable[[float], int]) -> Stale | None:
@@ -202,7 +203,7 @@ def _folder(path: Path, moment: float) -> Copy | None:
     if not any(content.startswith(b"TZif") for content in files.values()):
         return None
     release = ""
-    for name, pattern in (("+VERSION", _RELEASE), ("tzdata.zi", re.compile(r"# version (\w+)"))):
+    for name, pattern in (("+VERSION", _RELEASE), ("tzdata.zi", re.compile(r"# version (\d{4}[a-z]+)"))):
         try:
             with open(path / name, encoding="utf-8", errors="replace") as file_:
                 found = pattern.search(file_.read(200))

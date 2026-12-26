@@ -25,10 +25,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from . import __version__
-from .explain import Verdict, clock, explain, length, localize, when
+from .explain import QUARTER, Verdict, clock, explain, length, localize, when
 from .match import Match, match
 from .times import Log, LogError, middle, read
-from .zones import Copy, newest, offset, scan, unpack
+from .zones import Copy, names, newest, offset, scan, unpack
 
 
 def _pattern(text: str) -> re.Pattern[str]:
@@ -104,7 +104,10 @@ def _as_text(first: Log, second: Log, result: Match, verdict: Verdict) -> str:
     if result.segments:
         lines += ["", f"  Distance from {first.name}:"]
     for segment in result.segments:
-        shown = f"{'+' if segment.offset >= 0 else '-'}{length(segment.offset)}"
+        whole = round(segment.offset / QUARTER) * QUARTER
+        # Programs cut off parts of a second, which would turn 6 h into 5 h 59 min 59 s.
+        size = whole if whole and not segment.drift and abs(segment.offset - whole) < 1.5 else segment.offset
+        shown = f"{'+' if size >= 0 else '-'}{length(size)}"
         if segment.drift:
             shown += f" to {'+' if segment.last >= 0 else '-'}{length(segment.last)}"
         lines.append(f"    {when(segment.start)} to {when(segment.end)} UTC   {shown}   from {segment.lines} events")
@@ -173,11 +176,11 @@ def _scan_archive(place: str, moment: float) -> list[Copy]:
 
 
 def _copy_as_text(copy: Copy, every: bool, moment: float) -> str:
-    age = f"release {copy.release}" if copy.release else "release not written"
+    age = f"release {copy.release}" if copy.release else f"before {copy.older_than}" if copy.older_than else "new"
     lines = [f"{copy.path} ({copy.kind}, {age})"]
     if not copy.stale:
         return lines[0] + ": up to date"
-    shown = sorted(copy.wrong, key=lambda zone: (zone.zone.split("/")[0] in ("US", "Canada", "Mexico"), zone.zone))
+    shown = sorted(copy.wrong, key=lambda zone: (zone.zone not in names(), zone.zone))
     for zone in shown if every else shown[:8]:
         times = f"shows UTC{clock(zone.shows)}, right is UTC{clock(zone.right)}"
         lines.append(f"  {zone.zone}: {times} (repaired in {zone.fixed_in})")

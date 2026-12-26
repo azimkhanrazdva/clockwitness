@@ -50,7 +50,7 @@ def only(copies: list[Copy]) -> Copy:
 
 def test_an_old_folder(old_copy: Path) -> None:
     copy = only(list(scan(old_copy, TODAY)))
-    assert (copy.kind, copy.release, copy.older_than) == ("folder", "2022a", "2024a")
+    assert (copy.kind, copy.release, copy.older_than) == ("folder", "2022a", "2022f")
     (almaty,) = copy.wrong
     assert (almaty.zone, almaty.shows, almaty.right, almaty.fixed_in) == ("Asia/Almaty", 21600, 18000, "2024a")
     # Mexico is right in winter and wrong again in April.

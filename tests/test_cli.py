@@ -33,6 +33,14 @@ def test_exit_codes(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["logs", "firewall.log", "other.log"]) == 3
 
 
+def test_seconds_that_a_program_cuts_off(capsys: pytest.CaptureFixture[str]) -> None:
+    left, right = pair(lambda _: 5 * 3600 - 0.9)
+    Path("a.log").write_text("\n".join(left), encoding="utf-8")
+    Path("b.log").write_text("\n".join(right), encoding="utf-8")
+    main(["logs", "a.log", "b.log"])
+    assert "+5 h   from" in capsys.readouterr().out
+
+
 def test_json(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["logs", "firewall.log", "old.log", "--format", "json"]) == 1
     (found,) = json.loads(capsys.readouterr().out)
