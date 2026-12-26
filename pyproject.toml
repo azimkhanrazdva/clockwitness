@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clockwitness"
+description = "Find out which log has a wrong clock, and why: local time, old time zone data, a jump or a drift"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dynamic = ["version"]
+dependencies = ["tzdata>=2024.1"]
+keywords = ["logs", "clock-skew", "time-zone", "tzdata", "dfir", "forensics", "soc", "siem"]
+
+[project.optional-dependencies]
+dev = ["mypy>=1.11", "pytest>=8.2", "ruff>=0.6"]
+
+[project.scripts]
+clockwitness = "clockwitness.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "clockwitness.__version__" }
+
+[tool.setuptools.package-data]
+clockwitness = ["old_rules.json", "py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S311"]
+"benchmarks/*" = ["S311"]
+"tools/*" = ["S101"]
+
+[tool.mypy]
+strict = true
+packages = ["clockwitness"]

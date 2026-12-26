@@ -1,0 +1,31 @@
+name: Images
+
+# Started by hand: which popular images carry old time zone data? See results/images.md
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        images:
+          - debian:10 debian:11 debian:12 ubuntu:20.04 centos:7 rockylinux:8 python:3.8 python:3.13 node:16 node:24
+          - openjdk:8 openjdk:11 openjdk:17 openjdk:21 eclipse-temurin:8 eclipse-temurin:17 eclipse-temurin:21 amazoncorretto:8 tomcat:9 maven:3.8.6
+          - postgres:12 postgres:13 postgres:14 postgres:18 mysql:5.7 mysql:8.0 mariadb:10.6 mongo:4.4 redis:6 rabbitmq:3.8
+          - nginx:1.18 nginx:1.23.3 nginx:latest httpd:2.4 php:7.4-apache golang:1.16 golang:1.21 ruby:2.7 grafana/grafana:9.5.0 grafana/grafana:latest
+          - elasticsearch:7.17.0 elasticsearch:8.6.0 logstash:7.17.0 logstash:8.6.0 kibana:8.6.0
+          - wazuh/wazuh-manager:4.4.0 graylog/graylog:5.0 opensearchproject/opensearch:2.5.0 confluentinc/cp-kafka:7.3.0 jenkins/jenkins:2.387.1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install .
+      - run: python tools/images.py ${{ matrix.images }}
