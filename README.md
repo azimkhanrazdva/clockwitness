@@ -68,6 +68,21 @@ clockwitness scan /opt --at 2024-07-01                   # was it wrong on that 
 It finds every copy: the system's own, those of Python packages (`tzdata`, `pytz`, `dateutil`), of Go (`zoneinfo.zip`) and
 of Java (`tzdb.dat`). It reads what the copies say, not only their version, and names the zones that are wrong today.
 
+This is what it found in 53 Docker images, old and new ones ([all results](results/images.md)). In 21 of them at least one
+copy is wrong for Almaty. Some examples:
+
+| Image | Time zone data | Almaty |
+|---|---|---|
+| `elasticsearch:8.6.0`, `logstash:8.6.0` (January 2023) | Java, 2022c | an hour wrong |
+| `graylog/graylog:5.0` (October 2023) | Java, 2023c | an hour wrong |
+| `nginx:1.23.3` (March 2023) | system, 2021a | an hour wrong |
+| `wazuh/wazuh-manager:4.14.0` (November 2025) | system, 2025b | right |
+| the same image | `pytz` inside of it, before 2020b | an hour wrong |
+| `nginx:latest`, `opensearch:latest` | 2026f | right |
+
+An old copy does not mean that the program writes wrong times: that depends on whether it uses this copy, and on the time
+zone the container runs in.
+
 ## How well does it work
 
 Made-up logs with a known answer, 150 of each kind ([script](benchmarks/clocks.py)). The logs have 30 to 1,500 common
@@ -87,8 +102,9 @@ events over five hours to ten days. The cases are other ones than those used to 
 "Distance right" means at most 2 seconds wrong at every moment. The usual error of 0.2 s is mostly not one: the program
 writes its line a little later than the firewall.
 
-CI also starts a [real nginx](tools/real_nginx.py) in Almaty twice, one with old time zone data and one with new, and
-checks the verdict about their logs.
+CI also checks real programs. A [real nginx](tools/real_nginx.py) runs in Almaty twice, with old and with new time zone data,
+and the verdict about its logs must be right. An old and a new Java are asked for the time in Almaty, and `scan` must say
+the same about them.
 
 The list of [replaced rules](src/clockwitness/old_rules.json) is not written by hand. A [script](tools/old_rules.py)
 compares all releases of the tz database since 2016 that were published on PyPI, 50 of them, and found 92 replaced
