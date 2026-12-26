@@ -78,7 +78,7 @@ copy is wrong for Almaty. Some examples:
 | `nginx:1.23.3` (March 2023) | system, 2021a | an hour wrong |
 | `wazuh/wazuh-manager:4.14.0` (November 2025) | system, 2025b | right |
 | the same image | `pytz` inside of it, before 2020b | an hour wrong |
-| `nginx:latest`, `opensearch:latest` | 2026f | right |
+| `nginx:latest`, `opensearchproject/opensearch:latest` | 2026f | right |
 
 An old copy does not mean that the program writes wrong times: that depends on whether it uses this copy, and on the time
 zone the container runs in.
