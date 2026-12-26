@@ -73,8 +73,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { image: "maven:3.8.6", offset: "+06:00", code: 1 }
-          - { image: "maven:latest", offset: "+05:00", code: 0 }
+          - { image: "maven:3.8.6", offset: "+06:00", almaty: wrong }
+          - { image: "maven:latest", offset: "+05:00", almaty: right }
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -87,13 +87,15 @@ jobs:
         env:
           IMAGE: ${{ matrix.image }}
           OFFSET: ${{ matrix.offset }}
-          CODE: ${{ matrix.code }}
+          ALMATY: ${{ matrix.almaty }}
         run: |
           found="$(docker run --rm -v "$PWD/tools:/tools:ro" "$IMAGE" java /tools/Offset.java)"
           echo "Java says UTC$found in Almaty"
           test "$found" = "$OFFSET"
-          code=0
-          docker export "$(docker create "$IMAGE")" | clockwitness scan --all - > scan.txt || code=$?
+          docker export "$(docker create "$IMAGE")" | clockwitness scan --all - > scan.txt || test $? -eq 1
           cat scan.txt
-          test "$code" -eq "$CODE"
-          if [ "$CODE" -eq 1 ]; then grep -A40 "tzdb.dat" scan.txt | grep -q "Asia/Almaty: shows UTC$OFFSET"; fi
+          # Only the part about Java, up to the next copy.
+          awk '/^\//{java = /tzdb.dat/} java' scan.txt > java.txt
+          grep -q "tzdb.dat" java.txt
+          if grep -q "Asia/Almaty: shows UTC+06:00" java.txt; then says=wrong; else says=right; fi
+          test "$says" = "$ALMATY"
