@@ -66,3 +66,34 @@ jobs:
           python-version: "3.13"
       - run: pip install .
       - run: python tools/real_nginx.py ${{ matrix.image }} ${{ matrix.verdict }}
+
+  java:
+    # Does an old Java really say what the scan expects of it?
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: "maven:3.8.6", offset: "+06:00", code: 1 }
+          - { image: "maven:latest", offset: "+05:00", code: 0 }
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install .
+      - name: Ask Java, then scan the image
+        env:
+          IMAGE: ${{ matrix.image }}
+          OFFSET: ${{ matrix.offset }}
+          CODE: ${{ matrix.code }}
+        run: |
+          found="$(docker run --rm -v "$PWD/tools:/tools:ro" "$IMAGE" java /tools/Offset.java)"
+          echo "Java says UTC$found in Almaty"
+          test "$found" = "$OFFSET"
+          code=0
+          docker export "$(docker create "$IMAGE")" | clockwitness scan --all - > scan.txt || code=$?
+          cat scan.txt
+          test "$code" -eq "$CODE"
+          if [ "$CODE" -eq 1 ]; then grep -A40 "tzdb.dat" scan.txt | grep -q "Asia/Almaty: shows UTC$OFFSET"; fi
